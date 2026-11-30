@@ -49,17 +49,6 @@ Only one phase can have a green light at a time. A clearance period is included 
 
 Vehicle arrivals are generated using a Poisson distribution, which is commonly used to model random arrival events.
 
-The mathematical representation is:
-
-\[
-A_{d,t} \sim \operatorname{Poisson}(\lambda_d(t))
-\]
-
-Where:
-
-- \(A_{d,t}\) represents the number of vehicles arriving from direction \(d\) at time \(t\).
-- \(\lambda_d(t)\) represents the average vehicle arrival rate for that direction.
-
 The simulation includes five different traffic scenarios:
 
 Scenario      Description 
