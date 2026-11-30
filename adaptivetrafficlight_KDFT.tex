@@ -1,0 +1,707 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[magyar,english]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{enumitem}
+
+\hypersetup{colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=cyan}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\lstdefinestyle{mystyle}{
+	backgroundcolor=\color{backcolour},
+	commentstyle=\color{codegreen},
+	keywordstyle=\color{magenta},
+	numberstyle=\tiny\color{codegray},
+	stringstyle=\color{codepurple},
+	basicstyle=\ttfamily\footnotesize,
+	breakatwhitespace=false,
+	breaklines=true,
+	captionpos=b,
+	keepspaces=true,
+	numbers=left,
+	numbersep=5pt,
+	showspaces=false,
+	showstringspaces=false,
+	showtabs=false,
+	tabsize=4,
+	language=Python
+}
+\lstset{style=mystyle}
+
+\begin{document}
+	
+	\title{Adaptív forgalomirányítási lámpa szimulációja}
+	
+	\begin{center}
+		\textbf{Univerzita J.Selyeho - J.Selye University} \\
+		\textbf{Fakulta Ekonómie a Informatiky - Faculty of Economic and Informatics} \\
+		\vspace{5cm}
+		{\LARGE \textbf{Adaptív forgalomirányítási lámpa szimulációja}} \\
+	\end{center}
+	\begin{flushleft}
+		\vspace{15cm}
+		\textbf{Bc. Kalocsányi Dániel} \\
+		\textbf{Bc. Tibor Farkas} \\
+		2026 Komárno \\
+	\end{flushleft}
+	\newpage
+	
+	\tableofcontents
+	\newpage
+		
+		 \selectlanguage{hungarian}
+		 \renewcommand{\abstractname}{Absztract}
+		 \begin{abstract}
+		 A projekt célja egy négyirányú kereszteződés egyszerűsített forgalmi szimulációjának elkészítése Python nyelven. A program két jelzőlámpa-vezérlési módszert hasonlít össze. A rögzített vezérlés mindkét fázisnak előre meghatározott, 30 másodperces zöldidőt biztosít. Az adaptív vezérlés ezzel szemben a várakozó járművek számának arányából számítja ki a következő zöld jelzés hosszát. Öt forgalmi forgatókönyvet vizsgálunk, mindegyiket tízszer futtatjuk le. Az összehasonlítás az átlagos várakozási idő, a maximális sorhossz és az áteresztőképesség alapján történik. A megvalósítás a NumPy, a Matplotlib és a Python beépített \texttt{deque} adatszerkezetét használja.\\
+		 \noindent\textbf{Kulcsszavak:} adaptív vezérlés, közlekedési lámpa, szimuláció, járműsor, Poisson-eloszlás, Python
+		
+		\vspace{0.5cm}
+		\noindent \textbf{Kulcsszavak:} Adaptív vezérlés, Közlekedési lámpa, Szimuláció, Járműsor, Poisson-eloszlás, Python, Webster-modell, Queue-Ratio algoritmus.
+		\end{abstract}
+		
+		\selectlanguage{english}
+		\begin{abstract}
+		The goal of this project is to develop a simplified traffic simulation of a four-way intersection using Python. The program compares two traffic signal control methods. Fixed-cycle control provides a predetermined 30-second green phase for both phases. Adaptive control, on the other hand, calculates the duration of the next green phase based on the proportion of waiting vehicles. We examine five traffic scenarios, running each one ten times. The comparison is based on average wait time, maximum queue length, and throughput. The implementation uses NumPy, Matplotlib, and Python’s built-in deque data structure.
+		\vspace{0.5cm}
+		\noindent \textbf{Keywords:} Adaptive Control, Traffic Light, Simulation, Vehicle Queue, Poisson Distribution, Python, Webster Model, Queue-Ratio Algorithm.
+		\end{abstract}
+		\newpage
+	
+	\section{Bevezetés és problémafelvetés}	
+	A városi közlekedés egyik gyakori problémája a kereszteződésekben kialakuló torlódás. A hagyományos, rögzített időzítésű jelzőlámpák előre meghatározott ideig adnak zöld jelzést az egyes irányoknak. Ez egyszerű és kiszámítható megoldás, azonban nem veszi figyelembe, hogy a forgalom időben és irányonként változhat. Ha az egyik irányban hosszú sor alakul ki, miközben a másik irány kevésbé terhelt, az azonos zöldidő nem feltétlenül hatékony. A hagyományos, rögzített időzítésű (fixed-time) jelzőlámparendszerek előre programozott ciklusidőkkel működnek, amelyek nem képesek alkalmazkodni a napszaktól, időjárástól vagy eseti eseményektől függő, dinamikusan változó forgalmi igényekhez \cite{webster1958, papageorgiou2003}. Ez felesleges várakozási időt, megnövekedett üzemanyag-fogyasztást eredményez.
+	
+	A projekt célja annak megvizsgálása, hogy egy egyszerű, sorhossz alapján működő adaptív vezérlés javíthatja-e a kereszteződés működését. A modell nem valós közlekedési infrastruktúra teljes másolata, hanem egy oktatási célú szimuláció, amelyben a két vezérlési módszer azonos forgalmi feltételek mellett hasonlítható össze.
+	
+	Az adaptív forgalomirányítási rendszerek – mint például a brit SCOOT, az ausztrál SCATS vagy az amerikai RHODES már a valós idejű forgalmi adatok alapján hangolják a jelzési programokat \cite{stevanovic2010}. Ugyanakkor ezek rendszerek telepítése és karbantartása rendkívül költséges, ezért kutatási szempontból fontos, hogy egyszerűbb, sorhossz-alapú (queue-ratio) adaptív algoritmusok milyen teljesítménynövekedést képesek elérni minimális infrastruktúra-igénnyel \cite{varaiya2013}.
+	
+	\subsection{A vizsgált kereszteződés}
+	A kereszteződés négy megközelítési iránya: Észak (0), Dél (1), Kelet (2) és Nyugat (3). A lámpa két fázisban működik: az első fázisban Észak és Dél, a másodikban Kelet és Nyugat kap zöld jelzést. A két fázis között három másodperces átmeneti idő van. Ebben az időszakban a modell nem enged járművet áthaladni.
+
+	A kereszteződés négy megközelítési iránya: Észak (0), Dél (1), Kelet (2) és Nyugat (3).  A forgalomirányítás két fázisban történik \cite{may1990}:
+	\begin{itemize}
+		\item 0. fázis: Észak–Dél irány (sávok 0 és 1)
+		\item 1. fázis: Nyugat–Kelet irány (sávok 2 és 3)
+	\end{itemize}
+	 A lámpa két fázisban működik: az első fázisban Észak és Dél, a másodikban Kelet és Nyugat kap zöld jelzést.
+	A fázisok közötti váltáskor biztonsági okokból rögzített \texttt{Clearance = 3} másodperces sárga mindkét irányra piros idő van érvényben.
+	A két fázis között három másodperces átmeneti idő van. Ebben az időszakban a modell nem enged járművet áthaladni.
+			
+	\section{Modell és feltételezések}
+	A szimuláció egy diszkrét idejű (másodperc alapú) modellt használ \cite{treiber2013, banks2010}:
+	
+	\begin{enumerate}
+		\item \textbf{Járműérkezés:} Minden sávban független Poisson-folyamat, rátája $\lambda_d$ a forgatókönyvtől függ: $A_{d,t} \sim \operatorname{Poisson}(\lambda_d)$.
+		\item \textbf{Sorban állás:} Minden irányhoz egy különálló, végtelen kapacitású FIFO sor tartozik \cite{gross2008, kleinrock1975}. Érkezési idő rögzítése a várakozási idő számításához.
+		\item \textbf{Elhagyási ráta:} Zöld jelzés esetén állandó, determinisztikus ráta: \texttt{Service\_Interval = 2} s/jármű (telítési áram ~1800 jármű/óra/sáv) \cite{hcm2016}.
+		\item \textbf{Fázisváltás:} Rögzített \texttt{Clearance = 3} s sárga/mindkét irányra vörös idő \cite{hcm2016}. Ebben az időszakban nincs járműelhagyás.
+		\item \textbf{Tökéletes érzékelés:} Az adaptív algoritmus pontosan ismeri a sorok hosszát minden pillanatban – nincs mérési hiba vagy késleltetés \cite{papageorgiou2003}.
+		\item \textbf{Nincs kanyarodás különválasztása:} Minden jármű azonos szolgáltatási időt igényel \cite{may1990}.
+		\item \textbf{Egyeszintű, elkülönített csomópont:} Nincs koordináció szomszédos csomópontokkal.
+		\item \textbf{Konstans paraméterek:} \texttt{Service\_Interval}, \texttt{Clearance}, \texttt{Min\_green}, \texttt{Max\_green} nem változnak a szimuláció során.
+	\end{enumerate}
+	
+	\section{Matematikai és logikai leírás}
+	
+	\subsection{Webster optimális ciklusidő modellje}
+	Webster klasszikus munkája \cite{webster1958} az optimális ciklusidőt adja meg:
+	\begin{equation}
+		C_{opt} = \frac{1.5L + 5}{1 - Y}, \quad g_i = \frac{y_i}{Y} (C_{opt} - L)
+	\end{equation}
+	ahol $L$ az elveszett idő ciklusonként, $Y = \sum y_i$ a kritikus sávok forgalmi arányainak összege. Ez a modell feltételezi a statikus forgalmat; valós alkalmazásban a $y_i$ értékeket becsülni kell.
+	
+	\subsection{Stochasztikus forgalommodellezés}
+	A járműérkezések többsége Poisson-folyamattal modellezi \cite{ross2014, may1990, treiber2013}, mivel az egyedi vezető döntései függetlenek, az érkezések száma kis intervallumban Poisson-eloszlást követ, és matematikailag kezelhető egyetlen paraméterrel ($\lambda$).
+	
+	\newpage
+	\subsection{Forgalomgenerálás}
+	$t = 0, \dots, 3599$, $d \in \{0,1,2,3\}$:
+	\begin{equation}
+		A_{d,t} \sim \operatorname{Poisson}(\lambda_{d}(t)), \quad P(A_{d,t}=k) = \frac{\lambda_{d}(t)^k e^{-\lambda_{d}(t)}}{k!}
+	\end{equation}
+	
+	\begin{table}[H]
+		\centering
+		\renewcommand{\arraystretch}{1.3}
+		\begin{tabular}{@{}lcccc@{}}
+			\toprule
+			\textbf{Forgatókönyv} & \textbf{É (0)} & \textbf{D (1)} & \textbf{K (2)} & \textbf{Ny (3)} \\ \midrule
+			Symmetric   & 0.25 & 0.25 & 0.25 & 0.25 \\
+			Asymmetric  & 0.30 & 0.08 & 0.25 & 0.06 \\
+			Heavy       & 0.35 & 0.30 & 0.32 & 0.28 \\
+			Fluctuating & \multicolumn{4}{c}{$U(0.1, 0.9)$ minden $t$-re, $d$-re} \\
+			Time-varying & \multicolumn{4}{c}{Időben változó} \\ \bottomrule
+		\end{tabular}
+		\caption{Forgalomgenerálási ráták ($\lambda$) forgatókönyvenként}
+		\label{tab:scenarios}
+	\end{table}
+	
+	\textbf{Time-varying} négy periódusra osztva (900 s chacun):
+	\begin{itemize}
+		\item $t \in [0, 900)$: Alacsony forgalom $\lambda = (0.10, 0.08, 0.10, 0.08)$
+		\item $t \in [900, 1800)$: É–D csúcs $\lambda = (0.30, 0.08, 0.25, 0.06)$
+		\item $t \in [1800, 2700)$: K–Ny csúcs $\lambda = (0.08, 0.30, 0.06, 0.25)$
+		\item $t \in [2700, 3600)$: Mérsékelt egyenletes $\lambda = (0.15, 0.15, 0.15, 0.15)$
+	\end{itemize}
+	
+	\subsection{Adaptív zöldidő-számítás (Queue-Ratio Algoritmus)}
+	A rögzített vezérlés minden fázisnak ugyanannyi zöldidőt ad:
+	\begin{equation}
+		G_{fixed} = 30 \, \text{s}
+	\end{equation}
+	
+	Az adaptív vezérlés a következő aktív fázis sorhosszát viszonyítja az összes várakozó jármű számához. Jelölje $Q_{active}$ a következő aktív fázishoz tartozó sorok összesített hosszát, $Q_{other}$ a másik fázis sorainak hosszát, $Q_{total}$ pedig a teljes várakozó járműszámot. Ekkor
+	\[
+	Q_{total}=Q_{active}+Q_{other}.
+	\]
+	Ha nincs várakozó jármű, a vezérlés 15 másodperces alap zöldidőt használ. Egyébként:
+	\[
+	G=G_{min}+(G_{max}-G_{min})\frac{Q_{active}}{Q_{total}}.
+	\]
+	A projektben $G_{min}=10$ s és $G_{max}=60$ s. Például 30 aktív fázisbeli és 10 másik fázisbeli várakozó jármű esetén:
+	\[
+	G=10+(60-10)\frac{30}{40}=47{,}5\text{ s}.
+	\]
+	A szimuláció egész másodperces lépésekben fut, ezért a fázisváltás a számláló következő megfelelő egész értékénél történik. A zöldidő újraszámítása a kezdeti beállításkor és minden fázisváltáskor történik. Az algoritmus egyszerű szabályalapú módszer, nem gépi tanulás. Ez a Webster-féle optimális elosztás egyszerűsített, valós idejű változata \cite{webster1958}.
+	
+	
+	\subsection{Teljesítménymutatók}
+	A teljesítményt három mutatóval mérjük. Az átlagos várakozási idő:
+	\[
+	\overline W=\frac{1}{N}\sum_{i=1}^{N}W_i,
+	\]
+	ahol $N$ az összes érkező jármű száma. A szimuláció végén még sorban álló járművek várakozását is a szimuláció végéig számítjuk. A maximális sorhossz:
+	\[
+	Q_{max}=\max_t\sum_{d=0}^{3}Q_d(t).
+	\]
+	Az áteresztőképesség a szimuláció alatt ténylegesen áthaladt járművek száma.
+	
+	\section{Algoritmusok}
+	\subsection{Paraméterek}
+	\begin{description}
+		\item[\texttt{traffic}:] 3600 x 4  NumPy mátrix  Poisson minták.
+		\item[\texttt{queues}:] 4 \texttt{deque} – FIFO
+		\item[\texttt{current\_phase}:] $\{0,1\}$ – aktív zöld fázis.
+		\item[\texttt{green\_elapsed}, \texttt{clearance\_rem}, \texttt{green\_duration}:] Időzítési változók.
+	\end{description}
+	
+	\subsection{Algoritmusok Pseudokódjai}
+	\begin{algorithm}[H]
+		\caption{Adaptív zöldidő kiszámítása}
+		\label{alg:adaptive_green}
+		\begin{algorithmic}[1]
+			\Function{CalcAdaptiveGreen}{queues, active\_phase}
+			\State $active\_queue \gets \sum_{d \in Phases[active\_phase]} |queues[d]|$
+			\State $other\_phase \gets 1 - active\_phase$
+			\State $other\_queue \gets \sum_{d \in Phases[other\_phase]} |queues[d]|$
+			\State $total\_queue \gets active\_queue + other\_queue$
+			\If{$total\_queue = 0$} \State \Return $G_{base}$ \EndIf
+			\State \Return $G_{\min} + (G_{\max} - G_{\min}) \times \frac{active\_queue}{total\_queue}$
+			\EndFunction
+		\end{algorithmic}
+	\end{algorithm}
+	
+	\begin{algorithm}[H]
+		\caption{Fő szimulációs ciklus (másodpercenként)}
+		\label{alg:simulate}
+		\begin{algorithmic}[1]
+			\Function{SimulateTraffic}{traffic, adaptive}
+			\State $queues \gets [\text{deque()} \times 4]$; $metrics \gets 0$; $current\_phase \gets 0$
+			\If{$adaptive$} \State $green\_duration \gets \text{CalcAdaptiveGreen}(queues, 0)$
+			\Else \State $green\_duration \gets 30$ \EndIf
+			\For{$t = 0$ to $3599$}
+			\State \Comment{1. Érkezések}
+			\For{$d = 0$ to $3$}
+			\For{$i = 1$ to $traffic[t,d]$} \State $queues[d].append(t)$ \EndFor
+			\EndFor
+			\State $max\_queue \gets \max(max\_queue, \sum |queues[d]|)$
+			\State \Comment{2. Clearance}
+			\If{$clearance\_rem > 0$} \State $clearance\_rem--$; \If{$clearance\_rem=0$} \State $current\_phase \gets 1-current\_phase$; $green\_elapsed\gets0$; recalc $green\_duration$ \EndIf; 
+			 
+			 continue 
+			 
+			 \EndIf
+			\State \Comment{3. Elhagyás}
+			\If{$(green\_elapsed+1) \bmod 2 = 0$} \For{$d \in Phases[current\_phase]$} \If{$queues[d]$} \State pop, add wait, $departures++$ \EndIf \EndFor \EndIf
+			\State $green\_elapsed++$
+			\State \Comment{4. Fázisváltás}
+			\If{$green\_elapsed \ge green\_duration$} \State $clearance\_rem \gets 3$ \EndIf
+			\EndFor
+			\State \Comment{5. Cenzúrt várakozási idő}
+			\For{$d$} \For{$arr \in queues[d]$} \State $total\_wait \gets total\_wait + (3600 - arr)$ \EndFor \EndFor
+			\State \Return metrics
+			\EndFunction
+		\end{algorithmic}
+	\end{algorithm}
+	
+	\begin{algorithm}[H]
+		\caption{Kísérleti protokoll}
+		\label{alg:compare}
+		\begin{algorithmic}[1]
+			\Function{CompareResults}{}
+			\For{$scenario \in Scenarios$}
+			\For{$rep = 0$ to $9$}
+			\State $seed \gets 42 + rep$
+			\State $traffic \gets \text{GenerateTraffic}(scenario, 3600, seed)$
+			\State $fixed \gets \text{Simulate}(traffic, False)$; $adaptive \gets \text{Simulate}(traffic, True)$
+			\EndFor
+			\State Average over 10 runs per strategy
+			\EndFor
+			\EndFunction
+		\end{algorithmic}
+	\end{algorithm}
+	
+	\section{Implementáció}	
+	A NumPy tömböket és véletlen számokat kezel, a \texttt{deque} a FIFO sorokat valósítja meg, a Matplotlib pedig diagramokat készít.
+	\\
+	\\
+	A program fő függvényei:
+	\begin{description}
+		\item[\texttt{generate\_traffic()}] - Forgalmi mátrixot hoz létre a kiválasztott forgatókönyv alapján.
+		\item[\texttt{calc\_adaptive\_green()}] - A sorok hosszából kiszámítja a következő adaptív zöldidőt.
+		\item[\texttt{simulate\_traffic()}] - Másodpercenként kezeli az érkezéseket, a sorokat, a kiszolgálást és a fázisváltást; visszaadja a mérőszámokat.
+		\item[\texttt{compare\_results()}] - Minden forgatókönyvet tízszer futtat le mindkét vezérléssel, majd átlagolja az eredményeket.
+		\item[\texttt{print\_results()}] - A számított eredményeket a konzolra írja.
+		\item[\texttt{plot\_traffic()}] - Elkészíti a három összehasonlító oszlopdiagramot.
+	\end{description}
+	
+	\section*{Függvények}
+	\label{app:pseudocode}
+	
+	\begin{table}[H]
+		\centering
+		\renewcommand{\arraystretch}{1.4}
+		\begin{tabular}{@{}p{3.5cm}p{12cm}@{}}
+			\toprule
+			\textbf{Függvény} & \textbf{Feladat} \\ \midrule
+			\texttt{generate\_traffic} & Poisson-mintavételezés minden másodpercben, 4 irányba, forgatókönyv-függő $\lambda$ rátákkal. Visszaad: $T \times 4$ mátrix. \\
+			\texttt{calc\_adaptive\_green}\\ & Képlet: $G = G_{min} + (G_{max}-G_{min}) \frac{Q_{active}}{Q_{total}}$. Ha $Q_{total}=0$: $G_{base}$. \\
+			\texttt{simulate\_traffic} & Diszkrét eseményű ciklus: érkezés $\to$ sor frissítés $\to$ clearance $\to$ elhagyás (ha $t \bmod 2 = 0$) $\to$ zöldidő növelés $\to$ fázisváltás ellenőrzés. Végül cenzúrt várakozási idő. \\
+			\texttt{compare\_results} & Kísérleti vezérlés: $\forall$ forgatókönyv, $\forall$ ismétlés (seed=42+rep): forgalom generálás $\to$ Fixed sim $\to$ Adaptive sim $\to$ metrikák átlagolása. \\
+			\texttt{print\_results} & Formázott konzol kimenet: forgatókönyvenként 3 metrika, Fixed vs Adaptive. \\
+			\texttt{plot\_traffic} & 3  oszlopdiagram: várakozási idő, max sorhossz, áteresztőképesség. \\
+			\bottomrule
+		\end{tabular}
+		\caption{Függvények összefoglalója}
+		\label{tab:funcsummary}
+	\end{table}
+	
+	
+	
+	\section{Paramétervizsgálat}
+	\begin{table}[H]
+		\centering
+		\renewcommand{\arraystretch}{1.3}
+		\begin{tabular}{@{}lll@{}}
+			\toprule
+			\textbf{Paraméter} & \textbf{Érték} & \textbf{Megjegyzés} \\ \midrule
+			Duration & 3600 s & 1 óra szimulációs idő másodpercben \\
+			Fixed\_green & 30 s & Rögzített zöldidő \\
+			Repetition & 10 &   Ismétlések \\
+			Min\_green & 10 s & Adaptív minimum \\
+			Max\_green & 60 s & Adaptív maximum \\
+			Base\_green & 15 s & Üres csomópont zöldje \\
+			Service\_Interval & 2 s/jármű & Telítési áram ~1800 veh/h \\
+			Clearance & 3 s & Sárga + piros idő \\
+			\bottomrule
+		\end{tabular}
+		\caption{Szimulációs paraméterek}
+		\label{tab:params}
+	\end{table}
+	
+	\textbf{Reprodukálhatóság:} $seed = 42 + repetition$. Ugyanaz a forgalom mátrix szolgál mindkét stratégiának egy ismétlésben , páros statisztikai tesztekkel.
+	
+	\section{Szimulációs kísérletek}
+
+	\subsection{Forgatókönyvek }
+	\begin{description}
+		\item[Symmetric:] Kiegyensúlyozott, állandó ($\lambda=0.25$).
+		\item[Asymmetric:] Erősen eltérő terhelés (É: 0.30, Ny: 0.06). Teszteli a zöldidő-átosztást.
+		\item[Time-varying:] Valósághű csúcsok különböző iránytúkban. Teszteli dinamikus alkalmazkodást.
+		\item[Heavy:] Magas, egyenletes forgalom ($\lambda \approx 0.3$). Közelíti a telítettséget ($\rho \to 1$).
+		\item[Fluctuating:] Extrém volatilitás, $\lambda \in [0.1, 0.9]$ véletlenszerűen. Robusztusság teszt.
+	\end{description}
+	
+	Minden forgatókönyvben 3600 másodpercet szimulálunk, és tíz ismétlést végzünk. Az összehasonlított módszerek a 30 másodperces Fixed vezérlés és a 60 másodperces adaptív vezérlés 10 szeres ismétléssel. A program az ismétlésekhez 42-től 51-ig terjedő véletlenszám-magokat használ. (Seed)
+	
+	Az összehasonlítás párosított módon történik: egy adott ismétlésben a forgalmat csak egyszer generáljuk, majd ugyanazt a forgalmi mátrixot adjuk át a Fixed és az Adaptive szimulációnak. Így a két módszer azonos járműérkezések mellett hasonlítható össze. A tíz futás eredményeit külön-külön átlagoljuk mindkét vezérlésre.
+	
+	\section{Eredmények értelmezése}
+	
+	A program három csoportosított oszlopdiagramot készít, mindegyiken az öt forgatókönyv Fixed és Adaptive eredményei láthatók. Az első ábra az átlagos várakozási időt mutatja; ennél az alacsonyabb érték kedvezőbb. A második ábra a maximális sorhosszt jeleníti meg, ahol szintén az alacsonyabb érték a kedvezőbb. A harmadik ábra az áteresztőképességet mutatja, ahol a magasabb érték jelenti a több áthaladt járművet.
+	
+	Kiegyensúlyozott forgalomnál a rögzített vezérlés is megfelelő lehet, mert a két fázis terhelése hasonló. Aszimmetrikus forgalomnál az adaptív módszer előnye lehet, hogy több zöldidőt biztosít a nagyobb sorral rendelkező fázisnak. Az időben változó forgatókönyv azt vizsgálja, hogyan reagál a módszer a terhelés irányának változására. Nagy forgalomnál mindkét vezérlésnél hosszú sorok alakulhatnak ki, ha az érkezések intenzitása megközelíti a kiszolgálási kapacitást. Az ingadozó forgatókönyv különösen nehéz, mert a pillanatnyi sorhossz gyorsan változhat.
+	
+	Az eredményeket a program futtatásakor kapott számok és diagramok alapján kell értékelni. Nem feltételezhető előre, hogy az adaptív módszer minden forgatókönyvben és minden mutató szerint jobb lesz. Az áteresztőképességet a várakozási idővel és a sorhosszal együtt kell értelmezni.
+	
+	\subsection{Vizualizáció}
+	\texttt{plot\_traffic()} három oszlopdiagramot generál:
+	\begin{figure}[H]
+		\centering
+		\includegraphics[scale=0.5]{avg_wait}
+		\includegraphics[scale=0.5]{max_queue}
+		\includegraphics[scale=0.5]{throughput}
+		\caption{Összehasonlító ábrák: Fixed vs Adaptive, 5 forgatókönyv}
+		\label{fig:plots}
+	\end{figure}
+	
+	\section{Következtetések és összegzés}
+	
+	A projektben egy négyirányú kereszteződés egyszerűsített szimulációját készítettük el. A program összehasonlítja az állandó 30 másodperces zöldidőt használó vezérlést egy olyan adaptív módszerrel, amely a várakozó járművek arányából számítja ki a következő zöldidőt. Öt forgalmi forgatókönyvet vizsgálunk, mindegyiket tízszer futtatjuk le, azonos forgalmi mintákat használva a két vezérlés összehasonlításához.
+	
+	Az adaptív algoritmus előnye az egyszerűség és az átláthatóság: nem igényel gépi tanulást vagy bonyolult optimalizálást. Korlátja, hogy csak az aktuális sorhosszakat veszi figyelembe; nem becsüli meg a jövőbeli érkezéseket, és nem veszi figyelembe külön az egyes járművek várakozási korát. A modell továbbfejleszthető kanyarodó forgalommal, gyalogosokkal, korlátozott sorhosszal, valós forgalmi adatokkal vagy előrejelzésen alapuló vezérléssel. A jelenlegi megvalósítás alkalmas a rögzített és a forgalomfüggő lámpairányítás alapvető különbségeinek szemléltetésére.
+	\\
+	\\
+	A model összehasonlítja a rögzített és adaptív forgalomirányítási stratégiákat:
+	
+	\begin{enumerate}
+		\item \textbf{Szimulációs mag:} Másodpercenkénti, Poisson-érkezések, FIFO sorok, determinisztikus szolgáltatás, clearance, metrikagyűjtés.
+		\item \textbf{Két stratégia:} Fixed (30 s konstans) vs. Adaptive (queue-ratio, 10–60 s, $Q_{active}/Q_{total}$ arányos).
+		\item \textbf{Öt forgatókönyv:} Symmetric, Asymmetric, Time-varying, Heavy, Fluctuating.
+		\item \textbf{Protokoll:} 10 ismétlés, azonos seed-ek, párosított minták.
+		\item \textbf{Három teljesítménymutatók:} $\bar{W}$, $Q_{\max}$, $N_{departed}$.
+		\item \textbf{Vizualizáció:} 3 oszlopdiagram.
+	\end{enumerate}
+	
+	\newpage
+	\section*{Teljes forráskód}
+	\label{app:source}
+	
+	\begin{lstlisting}[caption=adaptivetrafficlight.py]
+		import numpy as np
+		from collections import deque
+		import matplotlib
+		matplotlib.use("MACOSX")
+		import matplotlib.pyplot as plt
+		
+		# Define Parameters (Configuration Parameters)
+		
+		# North: 0;
+		# South: 1;
+		# East: 2;
+		# West: 3;
+		
+		Directions = ["North","South","East","West"]  # 4 traffic directions for the traffic light
+		
+		# Phase 0: North-South,  Phase 1: West-East
+		Phases = [[0,1],[2,3]] # 2 phases
+		
+		Scenarios = ["Symmetric","Asymmetric","Time-varying","Heavy","Fluctuating"] # 5 traffic scenarios (Symmetric, Asymmetric, Time-varying, Heavy, Fluctuating)
+		
+		Duration = 3600 # Simulation time in seconds
+		Fixed_green = 30; # Fixed green light duration for each phase in seconds
+		Repetition = 10; # Number of times the simulation is repeated for each scenario
+		Min_green = 10; # Minimum green light duration for each phase in seconds
+		Max_green = 60; # Maximum green light duration for each phase in seconds
+		Base_green = 15; # Base green light duration for each phase in seconds
+		Queue_factor = 3; # Queue factor for the traffic light
+		Service_Interval = 2; # Service interval for each phase in seconds
+		Clearance = 3; # Clearance time for each phase in seconds
+		
+		
+		def generate_traffic(scenario, duration, seed):
+		rng = np.random.default_rng(seed);
+		traffic = np.zeros((duration,4)) # Initialize traffic array with zeros (duration x 4 directions)
+		for t in range(duration):
+		if scenario == "Symmetric":
+		rates = [0.25, 0.25, 0.25, 0.25] #Symmetric traffic rates for all directions
+		elif scenario == "Asymmetric":
+		rates = [0.30, 0.08, 0.25, 0.06] #Asymmetric traffic rates for all directions
+		elif scenario == "Time-varying":
+		if t < 900:
+		rates = [0.10, 0.08, 0.10, 0.08] # First phase when t < 900 s
+		elif t < 1800:
+		rates = [0.30, 0.08, 0.25, 0.06]
+		elif t < 2700:
+		rates = [0.08, 0.30, 0.06, 0.25] # time-varying traffic rates
+		else:
+		rates = [0.15, 0.15, 0.15, 0.15]
+		elif scenario == "Heavy":
+		rates = [0.35, 0.30, 0.32, 0.28] #Heavy traffic rates for all directions
+		elif scenario == "Fluctuating":
+		rates = rng.uniform(0.1,0.9,4); #Fluctuating traffic rates for all directions
+		
+		# Generate traffic for each direction based on the rates
+		for direction in range(4):
+		traffic[t,direction] = rng.poisson(rates[direction]); # Poisson distribution
+		return traffic;
+		
+		
+		# Adaptive Algorithm which calculates the green light duration using the number of vehicles waiting in the active phase
+		# Algorithm : G = G_min + (G_max-G_min) / (Q_active / Q_1+Q_2) (queue-ratio adaptive control)
+		
+		def calc_adaptive_green(queues,active_phase):
+		#Count vehicles in active phases
+		active_queue = sum(len(queues[direction]) for direction in Phases[active_phase]);  # Q_active
+		
+		#Count vehicles in the other phase
+		other_phase = 1 - active_phase;
+		other_queue = sum(len(queues[direction]) for direction in Phases[other_phase]);
+		
+		total_queue = active_queue + other_queue;   # NS and EW
+		
+		# If there are no waiting , use default base green time
+		if total_queue == 0:
+		return Base_green;
+		
+		# Calculate the green time according to the queue
+		green_time = Min_green + ((Max_green - Min_green) * active_queue / total_queue)
+		return green_time;
+		
+		# Simulates the Intersection second by second
+		# Each vehicle is stored in a queue.
+		def simulate_traffic(traffic,adaptive=False):
+		
+		traffic_duration = len(traffic)
+		
+		# Create four vehicle queues
+		queues = [deque() for i in range(4)]
+		
+		total_arrivals = 0
+		total_departures = 0
+		total_wait_time = 0
+		maximum_queue = 0
+		
+		# Start with North and South
+		current_phase = 0
+		
+		green_elapsed = 0
+		clearance_rem = 0
+		
+		# Initial green duration
+		if adaptive:
+		green_duration = calc_adaptive_green(queues, current_phase)
+		else:
+		green_duration = Fixed_green
+		
+		# Traffic
+		for t in range(traffic_duration):
+		
+		# Vehicle Arrivals
+		for direction in range(4):
+		
+		arriving_vehicles = int(traffic[t, direction])
+		
+		for i in range(arriving_vehicles):
+		queues[direction].append(t)
+		
+		total_arrivals += arriving_vehicles
+		
+		# Update Queue
+		current_queue = sum(len(queue) for queue in queues)
+		
+		maximum_queue = max(maximum_queue, current_queue)
+		
+		# Clearance Interval
+		if clearance_rem > 0:
+		
+		clearance_rem -= 1
+		
+		if clearance_rem == 0:
+		
+		# Switch to the other phase
+		current_phase = 1 - current_phase
+		
+		green_elapsed = 0
+		
+		# Calculate new green duration
+		if adaptive:
+		green_duration = calc_adaptive_green(queues, current_phase)
+		else:
+		green_duration = Fixed_green
+		continue
+		
+		# Vehicle departure
+		if (green_elapsed + 1) % Service_Interval == 0:
+		
+		for direction in Phases[current_phase]:
+		
+		if queues[direction]:
+		
+		arrival_time = queues[direction].popleft()
+		
+		wait_time = t - arrival_time
+		
+		total_wait_time += wait_time
+		
+		total_departures += 1
+		
+		# Update green time accordingly
+		green_elapsed += 1
+		
+		# Switching phase when green time expires
+		if green_elapsed >= green_duration:
+		clearance_rem = Clearance
+		
+		# Count waiting time vehicles who are still in the queue
+		for queue in queues:
+		
+		for arrival_time in queue:
+		
+		total_wait_time += traffic_duration - arrival_time
+		
+		# Calculate metrics
+		if total_arrivals > 0:
+		average_wait_time = total_wait_time / total_arrivals
+		else:
+		average_wait_time = 0
+		return {
+			"average_wait": average_wait_time,
+			"maximum_queue": maximum_queue,
+			"throughput": total_departures
+		}
+		
+		def compare_results():
+		results = {}
+		for scenario in Scenarios:
+		fixed_result = []
+		adaptive_result = []
+		
+		for repetition in range(Repetition):
+		n_seed = 42;
+		seed =  n_seed + repetition
+		
+		traffic = generate_traffic(scenario, Duration, seed)
+		
+		fixed = simulate_traffic(traffic, adaptive=False)
+		adaptive = simulate_traffic(traffic, adaptive=True)
+		
+		fixed_result.append(fixed)
+		adaptive_result.append(adaptive)
+		
+		results[scenario] = {
+			"Fixed": {
+				metric: np.mean([run[metric] for run in fixed_result])
+				for metric in fixed_result[0]
+			},
+			"Adaptive": {
+				metric: np.mean([run[metric] for run in adaptive_result])
+				for metric in adaptive_result[0]
+			}
+		}
+		
+		return results
+		
+		def print_results(results):
+		
+		print("Traffic Light Results")
+		
+		for scenario in Scenarios:
+		
+		print("\nScenario:\n", scenario)
+		
+		print(f"{"Metric:"}"
+		f"{"Fixed:"}"
+		f"{"Adaptive:"}")
+		
+		
+		fixed = results[scenario]["Fixed"]
+		adaptive = results[scenario]["Adaptive"]
+		print(
+		f"{'Average waiting time (s)':<25}"
+		f"{fixed['average_wait']:>18.2f}"
+		f"{adaptive['average_wait']:>18.2f}"
+		)
+		
+		print(
+		f"{'Maximum queue length':<25}"
+		f"{fixed['maximum_queue']:>18.2f}"
+		f"{adaptive['maximum_queue']:>18.2f}"
+		)
+		
+		print(
+		f"{'Throughput (vehicles)':<25}"
+		f"{fixed['throughput']:>18.2f}"
+		f"{adaptive['throughput']:>18.2f}"
+		)
+		
+		def plot_traffic(results):
+		SCENARIOS = Scenarios;
+		len_scenarios = len(SCENARIOS);
+		x = np.arange(len_scenarios);
+		width = 0.35;
+		
+		# Figure 1 Average waiting time for each scenario fixed vs adaptive
+		fixed_wait = [results[s]["Fixed"]["average_wait"] for s in SCENARIOS];
+		adaptive_wait = [results[s]["Adaptive"]["average_wait"] for s in SCENARIOS];
+		plt.figure(figsize=(10,6))
+		plt.bar(x - width / 2, fixed_wait, width, label="Fixed");
+		plt.bar(x + width / 2, adaptive_wait, width, label="Adaptive");
+		plt.xlabel("Scenario");
+		plt.ylabel("Average Waiting Time (s)");
+		plt.title("Average Waiting Time For Each Scenario (Fixed vs Adaptive)");
+		plt.xticks(x, SCENARIOS);
+		plt.legend();
+		plt.tight_layout();
+		
+		# Figure 2 Maximum Queue Length for each scenario fixed vs adaptive
+		fixed_queue = [results[s]["Fixed"]["maximum_queue"] for s in SCENARIOS];
+		adaptive_queue = [results[s]["Adaptive"]["maximum_queue"] for s in SCENARIOS];
+		plt.figure(figsize=(10,6));
+		plt.bar(x - width / 2, fixed_queue, width, label="Fixed");
+		plt.bar(x + width / 2, adaptive_queue, width, label="Adaptive");
+		plt.xlabel("Scenario");
+		plt.ylabel("Maximum Queue Length (vehicles)");
+		plt.title("Maximum Queue Length For Each Scenario (Fixed vs Adaptive)");
+		plt.xticks(x, SCENARIOS);
+		plt.legend();
+		plt.tight_layout();
+		
+		# Figure 3 Throughput for each scenario fixed vs adaptive
+		fixed_throughput = [results[s]["Fixed"]["throughput"] for s in SCENARIOS];
+		adaptive_throughput = [results[s]["Adaptive"]["throughput"] for s in SCENARIOS];
+		plt.figure(figsize=(10,6));
+		plt.bar(x - width / 2, fixed_throughput, width, label="Fixed");
+		plt.bar(x + width / 2 , adaptive_throughput, width, label="Adaptive");
+		plt.xlabel("Scenario");
+		plt.ylabel("Throughput (vehicles)");
+		plt.title("Throughput For Each Scenario (Fixed vs Adaptive)");
+		plt.xticks(x,SCENARIOS);
+		plt.legend();
+		plt.tight_layout();
+		plt.show();
+		
+		if __name__ == "__main__":
+		results = compare_results();
+		print_results(results);
+		plot_traffic(results);
+	\end{lstlisting}
+	
+	\newpage
+	\begin{thebibliography}{99}
+		\bibitem{webster1958} F.~V.~Webster, \emph{Traffic Signal Settings}, Road Research Technical Paper No.~39, HMSO, London, 1958.
+		\bibitem{papageorgiou2003} M.~Papageorgiou et al., ``Review of road traffic control strategies,'' \emph{Proc. IEEE}, vol.~91, no.~5, pp.~716--738, 2003.
+		\bibitem{stevanovic2010} A.~Stevanovic, ``Adaptive Traffic Control Systems: Domestic and International State of Practice,'' \emph{Transp. Res. Record}, vol.~2192, pp.~56--68, 2010.
+		\bibitem{varaiya2013} P.~Varaiya, ``Max pressure control of a network of signalized intersections,'' \emph{Transp. Res. Part C}, vol.~36, pp.~177--195, 2013.
+		\bibitem{gross2008} D.~Gross et al., \emph{Fundamentals of Queueing Theory}, 4th ed., Wiley, 2008.
+		\bibitem{kleinrock1975} L.~Kleinrock, \emph{Queueing Systems, Vol.~1: Theory}, Wiley, 1975.
+		\bibitem{ross2014} S.~M.~Ross, \emph{Introduction to Probability Models}, 11th ed., Academic Press, 2014.
+		\bibitem{may1990} A.~D.~May, \emph{Traffic Flow Fundamentals}, Prentice Hall, 1990.
+		\bibitem{treiber2013} M.~Treiber, A.~Kesting, \emph{Traffic Flow Dynamics}, Springer, 2013.
+		\bibitem{hcm2016} Transportation Research Board, \emph{Highway Capacity Manual}, 6th ed., 2016.
+		\bibitem{banks2010} J.~Banks et al., \emph{Discrete-Event System Simulation}, 5th ed., Pearson, 2010.
+		\bibitem{law2015} A.~M.~Law, \emph{Simulation Modeling and Analysis}, 5th ed., McGraw-Hill, 2015.
+		\bibitem{harris2020} C.~R.~Harris et al., ``Array programming with NumPy,'' \emph{Nature}, vol.~585, pp.~357--362, 2020.
+		\bibitem{hunter2007} J.~D.~Hunter, ``Matplotlib: A 2D Graphics Environment,'' \emph{Comput. Sci. Eng.}, vol.~9, no.~3, pp.~90--95, 2007.
+		\bibitem{wei2019} H.~Wei et al., ``IntelliLight: A Reinforcement Learning Approach for Intelligent Traffic Light Control,'' \emph{KDD}, pp.~2496--2505, 2018.
+		\bibitem{zang2020} X.~Zang et al., ``MetaLight: Value-Based Meta-Reinforcement Learning for Traffic Signal Control,'' \emph{AAAI}, vol.~34, pp.~1153--1160, 2020.
+	\end{thebibliography}
+	
+\end{document}
