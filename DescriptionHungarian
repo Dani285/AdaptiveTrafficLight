@@ -1,0 +1,158 @@
+A projekt bemutatása
+A projekt egy négyirányú közlekedési csomópontot szimulál, amelyet jelzőlámpák irányítanak.
+
+Négy forgalmi irány van:
+- Észak (North)
+- Dél (South)
+- Kelet (East)
+- Nyugat (West)
+A közlekedési lámpák két fázisban működnek:
+- Észak–Dél fázis: az északi és déli irányban haladó járművek kapnak zöld jelzést.
+- Kelet–Nyugat fázis: a keleti és nyugati irányban haladó járművek kapnak zöld jelzést.
+A projekt célja két irányítási módszer összehasonlítása:
+1. Fix idejű irányítás: minden fázis ugyanannyi ideig kap zöld jelzést.
+2. Adaptív irányítás: a zöld jelzés időtartama a várakozó járművek számától függ.
+A szimuláció egy órán keresztül fut.
+2.2. 1. lépés – A szimulációs paraméterek beállítása
+Elsőként meghatározzuk a szimuláció működéséhez szükséges paramétereket.
+Paraméter	Érték	Jelentés
+Duration	3600 s	Egyórás szimuláció
+Fixed_green	30 s	Fix zöld jelzési idő
+Min_green	10 s	Minimális zöld idő
+Max_green	60 s	Maximális zöld idő
+Base_green	15 s	Alapértelmezett zöld idő üres soroknál
+Service_Interval	2 s	Járművek kiszolgálási időköze
+Clearance	3 s	Fázisok közötti átmeneti idő
+Repetition	10	Ismétlések száma
+
+Ezek a paraméterek határozzák meg a közlekedési lámpák működését.
+2.3. 2. lépés – Forgalom generálása
+A generate_traffic() függvény felelős a járművek érkezésének szimulálásáért.
+
+A program Poisson-eloszlást használ a véletlenszerű járműérkezések modellezésére.
+\[
+A_{d,t}\sim \operatorname{Poisson}(\lambda_d(t))
+\]
+
+Ahol:
+- \(A_{d,t}\): az adott irányból érkező járművek száma.
+- \(\lambda_d(t)\): az adott irány átlagos érkezési intenzitása.
+A program minden másodpercben véletlenszerűen generálja az érkező járművek számát.
+
+Öt különböző forgalmi forgatókönyvet használunk:
+Forgatókönyv	Jelentés
+Symmetric	Minden irányban közel azonos forgalom
+Asymmetric	Az egyes irányok forgalma eltérő
+Time-varying	A forgalom intenzitása időben változik
+Heavy	Nagy forgalom minden irányban
+Fluctuating	Folyamatosan változó, véletlenszerű forgalom
+
+Ezekkel különböző közlekedési helyzeteket tudunk megvizsgálni.
+2.4. 3. lépés – Járművek tárolása várakozási sorokban
+A modell négy különálló várakozási sort használ, minden irányhoz egyet.
+
+A sorok FIFO-elven működnek (First In, First Out), vagyis az a jármű halad át először, amelyik korábban érkezett.
+
+A program minden jármű érkezési időpontját eltárolja.
+
+Ez azért fontos, mert így meg tudjuk határozni:
+- Hány jármű várakozik az egyes irányokban.
+- Mióta várakoznak a járművek.
+- Mennyi ideig tartott az áthaladásra való várakozás.
+2.5. 4. lépés – Az adaptív zöld jelzési idő kiszámítása
+Ez a projekt egyik legfontosabb része.
+
+A calc_adaptive_green() függvény kiszámítja, hogy az adott fázis mennyi ideig kapjon zöld jelzést.
+
+A használt képlet:
+\[
+G=G_{\min}+(G_{\max}-G_{\min})
+\frac{Q_{\text{active}}}{Q_{\text{total}}}
+\]
+
+Ahol:
+- \(G\): kiszámított zöld jelzési idő.
+- \(G_{\min}\): minimális zöld idő (10 másodperc).
+- \(G_{\max}\): maximális zöld idő (60 másodperc).
+- \(Q_{\text{active}}\): az éppen következő fázishoz tartozó várakozó járművek száma.
+- \(Q_{\text{total}}\): az összes irányban várakozó járművek száma.
+Példa:
+
+Tegyük fel, hogy:
+- Észak: 20 jármű
+- Dél: 10 jármű
+- Kelet: 5 jármű
+- Nyugat: 5 jármű
+Az észak–déli irányban összesen 30 jármű várakozik, míg a kelet–nyugati irányban 10.
+
+Az észak–déli fázis esetében:
+\[
+G=10+(60-10)\frac{30}{40}
+\]
+
+\[
+G=47.5\text{ másodperc}
+\]
+
+A kelet–nyugati fázis esetében:
+\[
+G=10+(60-10)\frac{10}{40}
+\]
+
+\[
+G=22.5\text{ másodperc}
+\]
+
+Tehát az a forgalmi irány, ahol több jármű várakozik, hosszabb zöld jelzést kap.
+
+A program a zöld jelzési időt minden új fázis kiválasztásakor újraszámolja. A már aktív zöld fázis időtartamát nem módosítja folyamatosan.
+
+Ha nincs várakozó jármű, akkor az alapértelmezett 15 másodperces értéket használja.
+2.6. 5. lépés – A közlekedési lámpák működésének szimulációja
+A simulate_traffic() függvény irányítja a teljes közlekedési csomópont működését.
+
+A szimuláció minden másodpercben a következő lépéseket hajtja végre:
+1. Új járművek érkeznek a forgalmi irányokból.
+2. A program hozzáadja őket a megfelelő várakozási sorokhoz.
+3. Ellenőrzi, hogy a lámpa az átmeneti időszakban van-e.
+4. Ha az átmeneti időszak véget ért, az aktív zöld fázisban megkezdődhet a járművek kiszolgálása.
+5. A program a megfelelő időközönként eltávolítja a sor elején álló járműveket.
+6. Kiszámítja az áthaladó járművek várakozási idejét.
+7. Ellenőrzi, hogy lejárt-e az aktuális zöld jelzés időtartama.
+8. Ha lejárt, a lámpa az átmeneti idő után átvált a másik fázisra.
+Ez a folyamat addig ismétlődik, amíg le nem telik a szimuláció egy órája.
+2.7. 6. lépés – A fix és adaptív rendszer összehasonlítása
+A program mindkét irányítási módszert ugyanazzal a generált forgalmi adatsorral teszteli.
+- A fix rendszer minden fázisban 30 másodperces zöld jelzést használ.
+- Az adaptív rendszer a várakozó járművek számától függően 10–60 másodperc közötti zöld időt alkalmaz.
+Ez azért fontos, mert így igazságos összehasonlítást tudunk végezni. Mindkét rendszer pontosan ugyanazokkal a járműérkezésekkel találkozik.
+2.8. 7. lépés – Teljesítménymutatók kiszámítása
+A szimuláció végén három fontos mutatót számítunk ki.
+
+1. Átlagos várakozási idő
+\[
+W_{\text{avg}}=
+\frac{\text{Összes várakozási idő}}{\text{Összes érkező jármű}}
+\]
+
+Megmutatja, hogy egy jármű átlagosan mennyi ideig várakozott.
+
+2. Maximális sorhossz
+
+Megmutatja, hogy a szimuláció során legfeljebb hány jármű várakozott összesen a négy irányban.
+
+3. Átbocsátóképesség (Throughput)
+
+Megmutatja, hogy összesen hány jármű tudott áthaladni a csomóponton.
+
+Egy jól működő közlekedési lámpa célja az átlagos várakozási idő és a maximális sorhossz csökkentése, valamint az átbocsátóképesség fenntartása vagy növelése.
+2.9. 8. lépés – Kísérletek ismétlése és eredmények megjelenítése
+Mind az öt forgalmi forgatókönyvet tízszer futtatjuk le, különböző véletlenszám-generátor kezdőértékekkel.
+
+A program átlagolja az eredményeket, majd táblázatban és diagramokon jeleníti meg a két irányítási módszer teljesítményét.
+
+A diagramok a következőket hasonlítják össze:
+- Átlagos várakozási idő.
+- Maximális várakozási sorhossz.
+- Átbocsátóképesség.
+Ezek alapján megvizsgálható, hogy az adaptív rendszer mely forgalmi helyzetekben teljesít jobban, és hol nem jelent jelentős előnyt.
