@@ -4,7 +4,7 @@ Adaptive Traffic Light System
 
 The Adaptive Traffic Light System is a Python-based traffic simulation that models a four-way road intersection controlled by traffic lights.
 
-The main objective of this project is to compare a traditional fixed-time traffic light system** with an adaptive traffic light system that adjusts green-light durations according to the number of waiting vehicles.
+The main objective of this project is to compare a traditional fixed-time traffic light system with an adaptive traffic light system that adjusts green-light durations according to the number of waiting vehicles.
 
 Unlike traditional traffic lights, which use predefined green-light durations, the adaptive controller dynamically calculates how much green time each traffic phase should receive based on the current traffic queues.
 
