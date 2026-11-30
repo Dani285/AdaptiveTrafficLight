@@ -251,7 +251,7 @@ Install Dependencies
 
 Clone the repository:
 bash
-git clone https://github.com/YOUR_USERNAME/AdaptiveTrafficLightSystem.git
+git clone https://github.com/username/AdaptiveTrafficLightSystem.git
 
 Navigate to the project directory:
 bash
