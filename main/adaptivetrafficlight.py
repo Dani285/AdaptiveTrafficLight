@@ -25,18 +25,18 @@ Phases = [[0,1],[2,3]] # 2 phases
 Scenarios = ["Symmetric","Asymmetric","Time-varying","Heavy","Fluctuating"] # 5 traffic scenarios (Symmetric, Asymmetric, Time-varying, Heavy, Fluctuating)
 
 Duration = 3600 # Simulation time in seconds
-Fixed_green = 30; # Fixed green light duration for each phase in seconds
-Repetition = 10; # Number of times the simulation is repeated for each scenario
-Min_green = 10; # Minimum green light duration for each phase in seconds
-Max_green = 60; # Maximum green light duration for each phase in seconds
-Base_green = 15; # Base green light duration for each phase in seconds
-Queue_factor = 3; # Queue factor for the traffic light
-Service_Interval = 2; # Service interval for each phase in seconds
-Clearance = 3; # Clearance time for each phase in seconds
+Fixed_green = 30  # Fixed green light duration for each phase in seconds
+Repetition = 10  # Number of times the simulation is repeated for each scenario
+Min_green = 10 # Minimum green light duration for each phase in seconds
+Max_green = 60 # Maximum green light duration for each phase in seconds
+Base_green = 15 # Base green light duration for each phase in seconds
+Queue_factor = 3 # Queue factor for the traffic light
+Service_Interval = 2 # Service interval for each phase in seconds
+Clearance = 3 # Clearance time for each phase in seconds
 
 
 def generate_traffic(scenario, duration, seed):
-    rng = np.random.default_rng(seed);
+    rng = np.random.default_rng(seed)
     traffic = np.zeros((duration,4)) # Initialize traffic array with zeros (duration x 4 directions)
     for t in range(duration):
         if scenario == "Symmetric":
@@ -55,12 +55,12 @@ def generate_traffic(scenario, duration, seed):
         elif scenario == "Heavy":
             rates = [0.35, 0.30, 0.32, 0.28] #Heavy traffic rates for all directions
         elif scenario == "Fluctuating":
-            rates = rng.uniform(0.1,0.9,4); #Fluctuating traffic rates for all directions
+            rates = rng.uniform(0.1,0.9,4) #Fluctuating traffic rates for all directions
 
         # Generate traffic for each direction based on the rates
         for direction in range(4):
-            traffic[t,direction] = rng.poisson(rates[direction]); # Poisson distribution
-    return traffic;
+            traffic[t,direction] = rng.poisson(rates[direction]) # Poisson distribution
+    return traffic
 
 
 # Adaptive Algorithm which calculates the green light duration using the number of vehicles waiting in the active phase
@@ -68,21 +68,21 @@ def generate_traffic(scenario, duration, seed):
 
 def calc_adaptive_green(queues,active_phase):
     #Count vehicles in active phases
-    active_queue = sum(len(queues[direction]) for direction in Phases[active_phase]);  # Q_active
+    active_queue = sum(len(queues[direction]) for direction in Phases[active_phase])  # Q_active
 
     #Count vehicles in the other phase
-    other_phase = 1 - active_phase;
-    other_queue = sum(len(queues[direction]) for direction in Phases[other_phase]);
+    other_phase = 1 - active_phase
+    other_queue = sum(len(queues[direction]) for direction in Phases[other_phase])
 
-    total_queue = active_queue + other_queue;   # NS and EW
+    total_queue = active_queue + other_queue   # NS and EW
 
     # If there are no waiting , use default base green time
     if total_queue == 0:
-        return Base_green;
+        return Base_green
 
     # Calculate the green time according to the queue
     green_time = Min_green + ((Max_green - Min_green) * active_queue / total_queue)
-    return green_time;
+    return green_time
 
 # Simulates the Intersection second by second
 # Each vehicle is stored in a queue.
@@ -194,7 +194,7 @@ def compare_results():
         adaptive_result = []
 
         for repetition in range(Repetition):
-            n_seed = 42;
+            n_seed = 42
             seed =  n_seed + repetition
 
             traffic = generate_traffic(scenario, Duration, seed)
@@ -252,52 +252,52 @@ def print_results(results):
         )
 
 def plot_traffic(results):
-    SCENARIOS = Scenarios;
-    len_scenarios = len(SCENARIOS);
-    x = np.arange(len_scenarios);
-    width = 0.35;
+    SCENARIOS = Scenarios
+    len_scenarios = len(SCENARIOS)
+    x = np.arange(len_scenarios)
+    width = 0.35
 
     # Figure 1 Average waiting time for each scenario fixed vs adaptive
-    fixed_wait = [results[s]["Fixed"]["average_wait"] for s in SCENARIOS];
-    adaptive_wait = [results[s]["Adaptive"]["average_wait"] for s in SCENARIOS];
+    fixed_wait = [results[s]["Fixed"]["average_wait"] for s in SCENARIOS]
+    adaptive_wait = [results[s]["Adaptive"]["average_wait"] for s in SCENARIOS]
     plt.figure(figsize=(10,6))
-    plt.bar(x - width / 2, fixed_wait, width, label="Fixed");
-    plt.bar(x + width / 2, adaptive_wait, width, label="Adaptive");
-    plt.xlabel("Scenario");
-    plt.ylabel("Average Waiting Time (s)");
-    plt.title("Average Waiting Time For Each Scenario (Fixed vs Adaptive)");
-    plt.xticks(x, SCENARIOS);
-    plt.legend();
-    plt.tight_layout();
+    plt.bar(x - width / 2, fixed_wait, width, label="Fixed")
+    plt.bar(x + width / 2, adaptive_wait, width, label="Adaptive")
+    plt.xlabel("Scenario")
+    plt.ylabel("Average Waiting Time (s)")
+    plt.title("Average Waiting Time For Each Scenario (Fixed vs Adaptive)")
+    plt.xticks(x, SCENARIOS)
+    plt.legend()
+    plt.tight_layout()
 
     # Figure 2 Maximum Queue Length for each scenario fixed vs adaptive
-    fixed_queue = [results[s]["Fixed"]["maximum_queue"] for s in SCENARIOS];
-    adaptive_queue = [results[s]["Adaptive"]["maximum_queue"] for s in SCENARIOS];
-    plt.figure(figsize=(10,6));
-    plt.bar(x - width / 2, fixed_queue, width, label="Fixed");
-    plt.bar(x + width / 2, adaptive_queue, width, label="Adaptive");
-    plt.xlabel("Scenario");
-    plt.ylabel("Maximum Queue Length (vehicles)");
-    plt.title("Maximum Queue Length For Each Scenario (Fixed vs Adaptive)");
-    plt.xticks(x, SCENARIOS);
-    plt.legend();
-    plt.tight_layout();
+    fixed_queue = [results[s]["Fixed"]["maximum_queue"] for s in SCENARIOS]
+    adaptive_queue = [results[s]["Adaptive"]["maximum_queue"] for s in SCENARIOS]
+    plt.figure(figsize=(10,6))
+    plt.bar(x - width / 2, fixed_queue, width, label="Fixed")
+    plt.bar(x + width / 2, adaptive_queue, width, label="Adaptive")
+    plt.xlabel("Scenario")
+    plt.ylabel("Maximum Queue Length (vehicles)")
+    plt.title("Maximum Queue Length For Each Scenario (Fixed vs Adaptive)")
+    plt.xticks(x, SCENARIOS)
+    plt.legend()
+    plt.tight_layout()
 
     # Figure 3 Throughput for each scenario fixed vs adaptive
-    fixed_throughput = [results[s]["Fixed"]["throughput"] for s in SCENARIOS];
-    adaptive_throughput = [results[s]["Adaptive"]["throughput"] for s in SCENARIOS];
-    plt.figure(figsize=(10,6));
-    plt.bar(x - width / 2, fixed_throughput, width, label="Fixed");
-    plt.bar(x + width / 2 , adaptive_throughput, width, label="Adaptive");
-    plt.xlabel("Scenario");
-    plt.ylabel("Throughput (vehicles)");
-    plt.title("Throughput For Each Scenario (Fixed vs Adaptive)");
-    plt.xticks(x,SCENARIOS);
-    plt.legend();
-    plt.tight_layout();
-    plt.show();
+    fixed_throughput = [results[s]["Fixed"]["throughput"] for s in SCENARIOS]
+    adaptive_throughput = [results[s]["Adaptive"]["throughput"] for s in SCENARIOS]
+    plt.figure(figsize=(10,6))
+    plt.bar(x - width / 2, fixed_throughput, width, label="Fixed")
+    plt.bar(x + width / 2 , adaptive_throughput, width, label="Adaptive")
+    plt.xlabel("Scenario")
+    plt.ylabel("Throughput (vehicles)")
+    plt.title("Throughput For Each Scenario (Fixed vs Adaptive)")
+    plt.xticks(x,SCENARIOS)
+    plt.legend()
+    plt.tight_layout()
+    plt.show()
 
 if __name__ == "__main__":
-    results = compare_results();
-    print_results(results);
-    plot_traffic(results);
+    results = compare_results()
+    print_results(results)
+    plot_traffic(results)
