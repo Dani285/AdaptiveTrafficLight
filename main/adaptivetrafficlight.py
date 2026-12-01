@@ -94,7 +94,7 @@ def simulate_traffic(traffic,adaptive=False):
     traffic_duration = len(traffic)
 
     # Create four vehicle queues
-    queues = [deque() for i in range(4)]
+    queues = [deque() for _ in range(4)]
 
     total_arrivals = 0
     total_departures = 0
@@ -255,52 +255,52 @@ def print_results(results):
         )
 
 def plot_traffic(results):
-    SCENARIOS = Scenarios
-    len_scenarios = len(SCENARIOS)
+    scenarios = Scenarios
+    len_scenarios = len(scenarios)
     x = np.arange(len_scenarios)
     width = 0.35
 
     # Figure 1 Average waiting time for each scenario fixed vs adaptive
-    fixed_wait = [results[s]["Fixed"]["average_wait"] for s in SCENARIOS]
-    adaptive_wait = [results[s]["Adaptive"]["average_wait"] for s in SCENARIOS]
+    fixed_wait = [results[s]["Fixed"]["average_wait"] for s in scenarios]
+    adaptive_wait = [results[s]["Adaptive"]["average_wait"] for s in scenarios]
     plt.figure(figsize=(10,6))
     plt.bar(x - width / 2, fixed_wait, width, label="Fixed")
     plt.bar(x + width / 2, adaptive_wait, width, label="Adaptive")
     plt.xlabel("Scenario")
     plt.ylabel("Average Waiting Time (s)")
     plt.title("Average Waiting Time For Each Scenario (Fixed vs Adaptive)")
-    plt.xticks(x, SCENARIOS)
+    plt.xticks(x, scenarios)
     plt.legend()
     plt.tight_layout()
 
     # Figure 2 Maximum Queue Length for each scenario fixed vs adaptive
-    fixed_queue = [results[s]["Fixed"]["maximum_queue"] for s in SCENARIOS]
-    adaptive_queue = [results[s]["Adaptive"]["maximum_queue"] for s in SCENARIOS]
+    fixed_queue = [results[s]["Fixed"]["maximum_queue"] for s in scenarios]
+    adaptive_queue = [results[s]["Adaptive"]["maximum_queue"] for s in scenarios]
     plt.figure(figsize=(10,6))
     plt.bar(x - width / 2, fixed_queue, width, label="Fixed")
     plt.bar(x + width / 2, adaptive_queue, width, label="Adaptive")
     plt.xlabel("Scenario")
     plt.ylabel("Maximum Queue Length (vehicles)")
     plt.title("Maximum Queue Length For Each Scenario (Fixed vs Adaptive)")
-    plt.xticks(x, SCENARIOS)
+    plt.xticks(x, scenarios)
     plt.legend()
     plt.tight_layout()
 
     # Figure 3 Throughput for each scenario fixed vs adaptive
-    fixed_throughput = [results[s]["Fixed"]["throughput"] for s in SCENARIOS]
-    adaptive_throughput = [results[s]["Adaptive"]["throughput"] for s in SCENARIOS]
+    fixed_throughput = [results[s]["Fixed"]["throughput"] for s in scenarios]
+    adaptive_throughput = [results[s]["Adaptive"]["throughput"] for s in scenarios]
     plt.figure(figsize=(10,6))
     plt.bar(x - width / 2, fixed_throughput, width, label="Fixed")
     plt.bar(x + width / 2 , adaptive_throughput, width, label="Adaptive")
     plt.xlabel("Scenario")
     plt.ylabel("Throughput (vehicles)")
     plt.title("Throughput For Each Scenario (Fixed vs Adaptive)")
-    plt.xticks(x,SCENARIOS)
+    plt.xticks(x,scenarios)
     plt.legend()
     plt.tight_layout()
     plt.show()
 
 if __name__ == "__main__":
-    results = compare_results()
-    print_results(results)
-    plot_traffic(results)
+    main_results = compare_results()
+    print_results(main_results)
+    plot_traffic(main_results)
