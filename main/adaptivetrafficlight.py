@@ -1,8 +1,13 @@
 import numpy as np
 from collections import deque
 import matplotlib
-matplotlib.use("MACOSX")
 import matplotlib.pyplot as plt
+import platform
+
+if platform.system() == 'Darwin':
+    matplotlib.use('MacOSX')
+else:
+    matplotlib.use('TkAgg')
 
 # Define Parameters (Configuration Parameters)
 
