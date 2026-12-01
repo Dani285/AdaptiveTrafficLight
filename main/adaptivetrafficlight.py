@@ -39,23 +39,26 @@ def generate_traffic(scenario, duration, seed):
     rng = np.random.default_rng(seed)
     traffic = np.zeros((duration,4)) # Initialize traffic array with zeros (duration x 4 directions)
     for t in range(duration):
-        if scenario == "Symmetric":
-            rates = [0.25, 0.25, 0.25, 0.25] #Symmetric traffic rates for all directions
-        elif scenario == "Asymmetric":
-            rates = [0.30, 0.08, 0.25, 0.06] #Asymmetric traffic rates for all directions
-        elif scenario == "Time-varying":
-            if t < 900:
-                rates = [0.10, 0.08, 0.10, 0.08] # First phase when t < 900 s
-            elif t < 1800:
-                rates = [0.30, 0.08, 0.25, 0.06]
-            elif t < 2700:
-                rates = [0.08, 0.30, 0.06, 0.25] # time-varying traffic rates
-            else:
-                rates = [0.15, 0.15, 0.15, 0.15]
-        elif scenario == "Heavy":
-            rates = [0.35, 0.30, 0.32, 0.28] #Heavy traffic rates for all directions
-        elif scenario == "Fluctuating":
-            rates = rng.uniform(0.1,0.9,4) #Fluctuating traffic rates for all directions
+        match scenario:
+            case "Symmetric":
+                rates = [0.25, 0.25, 0.25, 0.25] # Symmetric traffic rates for all directions
+            case "Asymmetric":
+                rates = [0.30, 0.08, 0.25, 0.06] # Asymmetric traffic rates for all directions
+            case "Time-varying":
+                if t < 900:
+                    rates = [0.10, 0.08, 0.10, 0.08] # First phase when t < 900 s
+                elif t < 1800:
+                    rates = [0.30, 0.08, 0.25, 0.06]
+                elif t < 2700:
+                    rates = [0.08, 0.30, 0.06, 0.25] # Time-varying traffic rates
+                else:
+                    rates = [0.15, 0.15, 0.15, 0.15]
+            case "Heavy":
+                rates = [0.35, 0.30, 0.32, 0.28] # Heavy traffic rates for all directions
+            case "Fluctuating":
+                rates = rng.uniform(0.1,0.9,4) # Fluctuating traffic rates for all directions
+            case _:
+                rates = [0.25, 0.25, 0.25, 0.25] # Use symmetric traffic rates as the default option
 
         # Generate traffic for each direction based on the rates
         for direction in range(4):
